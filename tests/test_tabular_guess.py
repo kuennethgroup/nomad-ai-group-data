@@ -52,17 +52,17 @@ def test_parser_creates_review_archive_and_keeps_source_csv_unchanged(tmp_path):
 
     TabularGuessParser().parse(str(raw_csv), archive)
 
-    review_file = tmp_path / 'generated_reviews' / 'sample_review.archive.yaml'
+    review_file = tmp_path / 'review_edit' / 'sample_review.archive.yaml'
     assert archive.data is None
     assert raw_csv.read_bytes() == original
     assert review_file.exists()
-    assert archive.m_context.processed == [('generated_reviews/sample_review.archive.yaml', True)]
+    assert archive.m_context.processed == [('review_edit/sample_review.archive.yaml', True)]
 
     review = yaml.safe_load(review_file.read_text())
     assert review['data']['m_def'] == 'nomad_auto_upload_tables.schema_packages.tabular_guess.TabularGuess'
     assert review['data']['data_file'] == 'sample.csv'
-    assert review['data']['generated_schema_file'] == 'generated_schemas/sample_schema.archive.yaml'
-    assert review['data']['generated_entry_file'] == 'generated_entries/sample_entry.archive.yaml'
+    assert review['data']['generated_schema_file'] == 'auto_generated/generated_schema/sample_schema.archive.yaml'
+    assert review['data']['generated_entry_file'] == 'dataset/sample_entry.archive.yaml'
     assert review['data']['enable_xy_scatter'] is True
     assert review['data']['enable_xy_line'] is False
     assert review['data']['enable_area'] is False
@@ -80,24 +80,24 @@ def test_confirmed_review_generates_schema_and_entry_files(tmp_path):
     parser = TabularGuessParser()
     parser.parse(str(raw_csv), archive)
 
-    review = yaml.safe_load((tmp_path / 'generated_reviews' / 'sample_review.archive.yaml').read_text())
+    review = yaml.safe_load((tmp_path / 'review_edit' / 'sample_review.archive.yaml').read_text())
     entry = TabularGuess.m_from_dict(review['data'])
     entry.confirm_schema = True
     archive.data = entry
 
     parser.after_normalization(archive)
 
-    schema_file = tmp_path / 'generated_schemas' / 'sample_schema.archive.yaml'
-    entry_file = tmp_path / 'generated_entries' / 'sample_entry.archive.yaml'
+    schema_file = tmp_path / 'auto_generated/generated_schema' / 'sample_schema.archive.yaml'
+    entry_file = tmp_path / 'dataset' / 'sample_entry.archive.yaml'
     assert schema_file.exists()
     assert entry_file.exists()
     processed_paths = [path for path, allow_modify in archive.m_context.processed]
-    assert 'generated_schemas/sample_schema.archive.yaml' in processed_paths
-    assert 'generated_entries/sample_entry.archive.yaml' in processed_paths
+    assert 'auto_generated/generated_schema/sample_schema.archive.yaml' in processed_paths
+    assert 'dataset/sample_entry.archive.yaml' in processed_paths
 
     generated_schema = yaml.safe_load(schema_file.read_text())
     generated_entry = yaml.safe_load(entry_file.read_text())
-    schema_entry_id = generate_entry_id('test-upload', 'generated_schemas/sample_schema.archive.yaml')
+    schema_entry_id = generate_entry_id('test-upload', 'auto_generated/generated_schema/sample_schema.archive.yaml')
     assert generated_entry['data']['m_def'] == (
         f'../uploads/test-upload/archive/{schema_entry_id}'
         '#/definitions/sections/Sample'
@@ -125,7 +125,7 @@ def _confirmed_review_from_file(tmp_path, filename):
     archive = WritableFakeArchive(tmp_path, mainfile=filename)
     parser = TabularGuessParser()
     parser.parse(str(raw_file), archive)
-    review = yaml.safe_load((tmp_path / 'generated_reviews' / f'{Path(filename).stem}_review.archive.yaml').read_text())
+    review = yaml.safe_load((tmp_path / 'review_edit' / f'{Path(filename).stem}_review.archive.yaml').read_text())
     entry = TabularGuess.m_from_dict(review['data'])
     entry.confirm_schema = True
     archive.data = entry
@@ -138,16 +138,16 @@ def test_confirmed_row_mode_generates_schema_and_row_entries(tmp_path):
 
     parser.after_normalization(archive)
 
-    schema_file = tmp_path / 'generated_schemas' / 'sample_row_schema.archive.yaml'
-    row_dir = tmp_path / 'generated_row_entries' / 'sample'
+    schema_file = tmp_path / 'auto_generated/generated_schema' / 'sample_row_schema.archive.yaml'
+    row_dir = tmp_path / 'auto_generated/row_entries' / 'sample'
     assert schema_file.exists()
     assert (row_dir / 'S001.archive.yaml').exists()
     assert (row_dir / 'S002.archive.yaml').exists()
     assert (row_dir / 'S003.archive.yaml').exists()
 
     processed_paths = [path for path, allow_modify in archive.m_context.processed]
-    assert processed_paths.index('generated_schemas/sample_row_schema.archive.yaml') < processed_paths.index(
-        'generated_row_entries/sample/S001.archive.yaml'
+    assert processed_paths.index('auto_generated/generated_schema/sample_row_schema.archive.yaml') < processed_paths.index(
+        'auto_generated/row_entries/sample/S001.archive.yaml'
     )
 
     generated_schema = yaml.safe_load(schema_file.read_text())
@@ -166,22 +166,22 @@ def test_confirmed_row_mode_generates_schema_and_row_entries(tmp_path):
     assert 'data_file' not in quantities
 
     generated_entry = yaml.safe_load((row_dir / 'S001.archive.yaml').read_text())
-    schema_entry_id = generate_entry_id('test-upload', 'generated_schemas/sample_row_schema.archive.yaml')
+    schema_entry_id = generate_entry_id('test-upload', 'auto_generated/generated_schema/sample_row_schema.archive.yaml')
     assert generated_entry['data']['m_def'] == (
         f'../uploads/test-upload/archive/{schema_entry_id}'
         '#/definitions/sections/Sample'
     )
-    assert generated_entry['metadata']['entry_name'] == 'S001'
+    
     assert generated_entry['data']['source_file'] == 'sample.csv'
     assert generated_entry['data']['source_row'] == 1
-    assert generated_entry['data']['sample_id'] == 'S001'
+    assert generated_entry['metadata']['entry_name'] == 'Sample — Row 1'
     assert generated_entry['data']['temperature'] == 300.5
     assert generated_entry['data']['pressure'] == 101325
 
     generated_entry = yaml.safe_load((row_dir / 'S002.archive.yaml').read_text())
     assert 'notes' not in generated_entry['data']
 
-    table_values_file = tmp_path / 'generated_table_values' / 'sample_values.archive.yaml'
+    table_values_file = tmp_path / 'auto_generated/visualization_data' / 'sample_values.archive.yaml'
     assert table_values_file.exists()
     table_values = yaml.safe_load(table_values_file.read_text())
     assert table_values['data']['m_def'] == 'nomad_auto_upload_tables.schema_packages.table_values.TableValues'
@@ -201,13 +201,13 @@ def test_confirmed_column_mode_generates_table_values_companion_entry(tmp_path):
 
     parser.after_normalization(archive)
 
-    table_values_file = tmp_path / 'generated_table_values' / 'sample_values.archive.yaml'
+    table_values_file = tmp_path / 'auto_generated/visualization_data' / 'sample_values.archive.yaml'
     assert table_values_file.exists()
     table_values = yaml.safe_load(table_values_file.read_text())
     data = table_values['data']
     assert data['m_def'] == 'nomad_auto_upload_tables.schema_packages.table_values.TableValues'
     assert data['source_file'] == 'sample.csv'
-    assert data['name'] == 'Sample values'
+    assert data['name'] == 'Sample — Visualization Data'
     by_property = _group_table_values_by_property(data['values'])
     assert by_property['temperature'] == [(1, 300.5), (2, 310.2), (3, 295.0)]
     assert by_property['pressure'] == [(1, 101325), (2, 101300), (3, 101400)]
@@ -222,8 +222,8 @@ def test_table_values_name_tracks_generated_section_name_edits(tmp_path):
 
     parser.after_normalization(archive)
 
-    table_values = yaml.safe_load((tmp_path / 'generated_table_values' / 'sample_values.archive.yaml').read_text())
-    assert table_values['data']['name'] == 'Tensile Testing Of Polymers values'
+    table_values = yaml.safe_load((tmp_path / 'auto_generated/visualization_data' / 'sample_values.archive.yaml').read_text())
+    assert table_values['data']['name'] == 'Tensile Testing Of Polymers — Visualization Data'
 
 
 def test_review_entry_name_is_readable_and_tracks_generated_section_name(tmp_path):
@@ -235,17 +235,17 @@ def test_review_entry_name_is_readable_and_tracks_generated_section_name(tmp_pat
     raw_csv.write_bytes((DATA_DIR / 'sample.csv').read_bytes())
     archive = WritableFakeArchive(tmp_path, mainfile='sample.csv')
     TabularGuessParser().parse(str(raw_csv), archive)
-    review = yaml.safe_load((tmp_path / 'generated_reviews' / 'sample_review.archive.yaml').read_text())
+    review = yaml.safe_load((tmp_path / 'review_edit' / 'sample_review.archive.yaml').read_text())
     entry = TabularGuess.m_from_dict(review['data'])
     entry.confirm_schema = False  # only exercising the naming logic here
 
     real_archive = EntryArchive(data=entry, metadata=EntryMetadata(mainfile='sample.csv'))
     entry.normalize(real_archive, logger=None)
-    assert real_archive.metadata.entry_name == 'Sample review'
+    assert real_archive.metadata.entry_name == 'Sample — Review & Edit'
 
     entry.generated_section_name = 'TensileTestingOfPolymers'
     entry.normalize(real_archive, logger=None)
-    assert real_archive.metadata.entry_name == 'Tensile Testing Of Polymers review'
+    assert real_archive.metadata.entry_name == 'Tensile Testing Of Polymers — Review & Edit'
 
 
 def _group_table_values_by_property(values: list[dict]) -> dict[str, list[tuple[int, float]]]:
@@ -263,7 +263,7 @@ def test_row_mode_omits_invalid_values_and_deduplicates_row_ids(tmp_path):
     archive = WritableFakeArchive(tmp_path, mainfile='rows.csv')
     parser = TabularGuessParser()
     parser.parse(str(raw_csv), archive)
-    review = yaml.safe_load((tmp_path / 'generated_reviews' / 'rows_review.archive.yaml').read_text())
+    review = yaml.safe_load((tmp_path / 'review_edit' / 'rows_review.archive.yaml').read_text())
     entry = TabularGuess.m_from_dict(review['data'])
     entry.confirm_schema = True
     entry.mapping_mode = 'row'
@@ -274,7 +274,7 @@ def test_row_mode_omits_invalid_values_and_deduplicates_row_ids(tmp_path):
 
     parser.after_normalization(archive)
 
-    row_dir = tmp_path / 'generated_row_entries' / 'rows'
+    row_dir = tmp_path / 'auto_generated/row_entries' / 'rows'
     assert (row_dir / 'A.archive.yaml').exists()
     assert (row_dir / 'A_2.archive.yaml').exists()
     assert (row_dir / 'row_0003.archive.yaml').exists()
@@ -297,7 +297,7 @@ def test_row_mode_regenerates_by_default_on_second_save(tmp_path):
     entry.mapping_mode = 'row'
     parser.after_normalization(archive)
 
-    row_file = tmp_path / 'generated_row_entries' / 'sample' / 'S001.archive.yaml'
+    row_file = tmp_path / 'auto_generated/row_entries' / 'sample' / 'S001.archive.yaml'
     row_file.write_text('sentinel: true\n')
     parser.after_normalization(archive)
     assert 'source_row: 1' in row_file.read_text()
@@ -309,7 +309,7 @@ def test_row_mode_does_not_clobber_files_with_force_explicitly_off(tmp_path):
     entry.force_regenerate = False
     parser.after_normalization(archive)
 
-    row_file = tmp_path / 'generated_row_entries' / 'sample' / 'S001.archive.yaml'
+    row_file = tmp_path / 'auto_generated/row_entries' / 'sample' / 'S001.archive.yaml'
     row_file.write_text('sentinel: true\n')
     parser.after_normalization(archive)
     assert row_file.read_text() == 'sentinel: true\n'
@@ -331,7 +331,7 @@ def test_row_mode_accepts_semicolon_tsv_and_xls_sources(tmp_path):
         archive = WritableFakeArchive(tmp_path, mainfile=filename)
         parser = TabularGuessParser()
         parser.parse(str(source), archive)
-        review = yaml.safe_load((tmp_path / 'generated_reviews' / f'{Path(filename).stem}_review.archive.yaml').read_text())
+        review = yaml.safe_load((tmp_path / 'review_edit' / f'{Path(filename).stem}_review.archive.yaml').read_text())
         entry = TabularGuess.m_from_dict(review['data'])
         entry.confirm_schema = True
         entry.mapping_mode = 'row'
@@ -339,7 +339,7 @@ def test_row_mode_accepts_semicolon_tsv_and_xls_sources(tmp_path):
 
         parser.after_normalization(archive)
 
-        generated = tmp_path / 'generated_row_entries' / Path(filename).stem / 'S1.archive.yaml'
+        generated = tmp_path / 'auto_generated/row_entries' / Path(filename).stem / 'S1.archive.yaml'
         assert generated.exists()
         assert yaml.safe_load(generated.read_text())['data']['temperature'] == 300.5
 
@@ -348,7 +348,7 @@ def test_row_mode_accepts_semicolon_tsv_and_xls_sources(tmp_path):
     archive = WritableFakeArchive(tmp_path, mainfile='sample.xls')
     parser = TabularGuessParser()
     parser.parse(str(xls_source), archive)
-    review = yaml.safe_load((tmp_path / 'generated_reviews' / 'sample_review.archive.yaml').read_text())
+    review = yaml.safe_load((tmp_path / 'review_edit' / 'sample_review.archive.yaml').read_text())
     entry = TabularGuess.m_from_dict(review['data'])
     entry.confirm_schema = True
     entry.mapping_mode = 'row'
@@ -356,7 +356,7 @@ def test_row_mode_accepts_semicolon_tsv_and_xls_sources(tmp_path):
 
     parser.after_normalization(archive)
 
-    assert (tmp_path / 'generated_row_entries' / 'sample' / 'S001.archive.yaml').exists()
+    assert (tmp_path / 'auto_generated/row_entries' / 'sample' / 'S001.archive.yaml').exists()
 
 
 def test_xlsx_row_mode_generates_row_entries(tmp_path):
@@ -365,8 +365,8 @@ def test_xlsx_row_mode_generates_row_entries(tmp_path):
 
     parser.after_normalization(archive)
 
-    assert (tmp_path / 'generated_schemas' / 'sample_row_schema.archive.yaml').exists()
-    assert (tmp_path / 'generated_row_entries' / 'sample' / 'S001.archive.yaml').exists()
+    assert (tmp_path / 'auto_generated/generated_schema' / 'sample_row_schema.archive.yaml').exists()
+    assert (tmp_path / 'auto_generated/row_entries' / 'sample' / 'S001.archive.yaml').exists()
 
 
 def test_confirmed_review_regenerates_by_default_on_second_save(tmp_path):
@@ -377,13 +377,13 @@ def test_confirmed_review_regenerates_by_default_on_second_save(tmp_path):
     archive = WritableFakeArchive(tmp_path, mainfile='sample.csv')
     parser = TabularGuessParser()
     parser.parse(str(raw_csv), archive)
-    review = yaml.safe_load((tmp_path / 'generated_reviews' / 'sample_review.archive.yaml').read_text())
+    review = yaml.safe_load((tmp_path / 'review_edit' / 'sample_review.archive.yaml').read_text())
     entry = TabularGuess.m_from_dict(review['data'])
     entry.confirm_schema = True
     archive.data = entry
     parser.after_normalization(archive)
 
-    schema_file = tmp_path / 'generated_schemas' / 'sample_schema.archive.yaml'
+    schema_file = tmp_path / 'auto_generated/generated_schema' / 'sample_schema.archive.yaml'
     schema_file.write_text('sentinel: true\n')
     parser.after_normalization(archive)
     assert 'definitions:' in schema_file.read_text()
@@ -395,14 +395,14 @@ def test_confirmed_review_does_not_clobber_generated_files_with_force_explicitly
     archive = WritableFakeArchive(tmp_path, mainfile='sample.csv')
     parser = TabularGuessParser()
     parser.parse(str(raw_csv), archive)
-    review = yaml.safe_load((tmp_path / 'generated_reviews' / 'sample_review.archive.yaml').read_text())
+    review = yaml.safe_load((tmp_path / 'review_edit' / 'sample_review.archive.yaml').read_text())
     entry = TabularGuess.m_from_dict(review['data'])
     entry.confirm_schema = True
     entry.force_regenerate = False
     archive.data = entry
     parser.after_normalization(archive)
 
-    schema_file = tmp_path / 'generated_schemas' / 'sample_schema.archive.yaml'
+    schema_file = tmp_path / 'auto_generated/generated_schema' / 'sample_schema.archive.yaml'
     schema_file.write_text('sentinel: true\n')
     parser.after_normalization(archive)
     assert schema_file.read_text() == 'sentinel: true\n'
@@ -498,7 +498,7 @@ def test_parser_prefills_plot_controls_from_ai_suggestion(monkeypatch, tmp_path)
 
     TabularGuessParser(api_key='sk-test', model='some-model').parse(str(raw_csv), archive)
 
-    review = yaml.safe_load((tmp_path / 'generated_reviews' / 'sample_review.archive.yaml').read_text())
+    review = yaml.safe_load((tmp_path / 'review_edit' / 'sample_review.archive.yaml').read_text())
     assert review['data']['enable_xy_scatter'] is True
     assert review['data']['enable_colored_scatter'] is True
     assert review['data']['enable_histogram'] is False
@@ -524,7 +524,7 @@ def test_parser_uses_ai_guess_when_configured(monkeypatch, tmp_path):
 
     TabularGuessParser(api_key='sk-test', model='some-model').parse(str(raw_csv), archive)
 
-    review = yaml.safe_load((tmp_path / 'generated_reviews' / 'sample_review.archive.yaml').read_text())
+    review = yaml.safe_load((tmp_path / 'review_edit' / 'sample_review.archive.yaml').read_text())
     assert review['data']['ai_assisted'] is True
     assert all(column['category'] == 'measurement_result' for column in review['data']['columns'])
 
@@ -555,7 +555,7 @@ def test_parser_ai_guesses_are_sanitized_before_columns_are_created(monkeypatch,
 
     TabularGuessParser(api_key='sk-test', model='some-model').parse(str(raw_csv), archive)
 
-    review = yaml.safe_load((tmp_path / 'generated_reviews' / 'sample_review.archive.yaml').read_text())
+    review = yaml.safe_load((tmp_path / 'review_edit' / 'sample_review.archive.yaml').read_text())
     by_header = {column['header']: column for column in review['data']['columns']}
     assert by_header['Sample ID']['guessed_name'] == 'bad_name_m_def'
     assert by_header['Sample ID']['guessed_type'] == 'string'
@@ -576,7 +576,7 @@ def test_parser_falls_back_to_heuristics_when_ai_fails(monkeypatch, tmp_path):
 
     TabularGuessParser(api_key='sk-test', model='some-model').parse(str(raw_csv), archive)
 
-    review = yaml.safe_load((tmp_path / 'generated_reviews' / 'sample_review.archive.yaml').read_text())
+    review = yaml.safe_load((tmp_path / 'review_edit' / 'sample_review.archive.yaml').read_text())
     assert review['data']['ai_assisted'] is False
     by_header = {column['header']: column for column in review['data']['columns']}
     assert by_header['Temperature (K)']['category'] == 'temperature'

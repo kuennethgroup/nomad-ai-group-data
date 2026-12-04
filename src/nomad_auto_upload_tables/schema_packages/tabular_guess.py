@@ -323,6 +323,13 @@ class TabularGuess(EntryData):
             # generated schema/entry/table-values names already are.
             archive.metadata.entry_name = f'{_title_from_identifier(section_name)} — Review & Edit'
 
+        # Clean up any pre-rename folders (generated_schemas/, generated_entries/,
+        # etc.) left over from an earlier plugin version. Done here, before the
+        # confirm_schema early-return below, so reprocessing an already-confirmed
+        # upload still removes duplicate legacy entries.
+        from nomad_auto_upload_tables.tabular_guess_build import cleanup_all_legacy_folders
+        cleanup_all_legacy_folders(archive.m_context, logger=logger)
+        
         if not (self.confirm_schema and self.columns and self.data_file):
             return
 

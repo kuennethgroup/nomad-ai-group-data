@@ -31,6 +31,49 @@ from nomad_auto_upload_tables.guessing import (
 )
 
 
+# Pre-rename folder names, kept here so reprocessing an upload originally
+# produced before the folder rename removes its leftover files instead of
+# leaving duplicate entries behind in the old layout.
+_LEGACY_FOLDER_MAP = {
+    'auto_generated/generated_schema': 'generated_schemas',
+    'dataset': 'generated_entries',
+    'auto_generated/row_entries': 'generated_row_entries',
+    'review_edit': 'generated_reviews',
+    'auto_generated/visualization_data': 'generated_table_values',
+}
+
+
+def _legacy_path_for(new_path: str) -> 'str | None':
+    """Translate a new-layout write path back to its pre-rename path.
+
+    Returns None if the path is not under any renamed folder.
+    """
+    for new_prefix, old_prefix in _LEGACY_FOLDER_MAP.items():
+        if new_path.startswith(new_prefix + '/'):
+            return old_prefix + new_path[len(new_prefix):]
+    return None
+
+
+def cleanup_all_legacy_folders(context, logger=None) -> None:
+    """Delete the pre-rename folders from the upload, if present."""
+    upload_files = getattr(context, 'upload_files', None)
+    if upload_files is None or not hasattr(upload_files, 'delete_rawfiles'):
+        return
+    if not hasattr(context, 'raw_path_exists'):
+        return
+    for legacy_folder in _LEGACY_FOLDER_MAP.values():
+        if context.raw_path_exists(legacy_folder):
+            try:
+                upload_files.delete_rawfiles(legacy_folder)
+                if logger:
+                    logger.info('Removed pre-rename folder', path=legacy_folder)
+            except Exception as exc:
+                if logger:
+                    logger.warning(
+                        'Could not remove pre-rename folder',
+                        path=legacy_folder,
+                        exc=str(exc),
+                    )
 
 def build_initial_guess(
     path: str,
@@ -178,6 +221,27 @@ def _write_generated_files(context, files, *, force: bool, logger=None) -> list[
         if not path or not content:
             continue
         exists = hasattr(context, 'raw_path_exists') and context.raw_path_exists(path)
+        # Clean up any pre-rename copy of this file so reprocessing
+        # doesn't leave duplicate entries behind in the old layout.
+        legacy = _legacy_path_for(path)
+        if (
+            legacy
+            and hasattr(context, 'raw_path_exists')
+            and context.raw_path_exists(legacy)
+        ):
+            upload_files = getattr(context, 'upload_files', None)
+            if upload_files is not None and hasattr(upload_files, 'delete_rawfiles'):
+                try:
+                    upload_files.delete_rawfiles(legacy)
+                    if logger:
+                        logger.info('Removed pre-rename file', path=legacy)
+                except Exception as exc:
+                    if logger:
+                        logger.warning(
+                            'Could not remove pre-rename file',
+                            path=legacy,
+                            exc=str(exc),
+                        )
         if exists and not force:
             if logger:
                 logger.info('Generated file already exists; not overwriting', path=path)

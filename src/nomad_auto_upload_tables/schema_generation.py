@@ -9,11 +9,11 @@ import yaml
 
 from nomad_auto_upload_tables.guessing import safe_quantity_name, safe_unit
 
-SCHEMA_DIR = 'generated_schemas'
-ENTRY_DIR = 'generated_entries'
-ROW_ENTRY_DIR = 'generated_row_entries'
-REVIEW_DIR = 'generated_reviews'
-TABLE_VALUES_DIR = 'generated_table_values'
+SCHEMA_DIR = 'auto_generated/generated_schema'
+ENTRY_DIR = 'dataset'
+ROW_ENTRY_DIR = 'auto_generated/row_entries'
+REVIEW_DIR = 'review_edit'
+TABLE_VALUES_DIR = 'auto_generated/visualization_data'
 
 # Every generated entry (column mode and row mode) inherits ElnBaseSection and
 # carries this fixed tag, which ElnBaseSection.normalize() copies into

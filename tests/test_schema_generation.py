@@ -65,7 +65,7 @@ def _parse_review_from_csv(tmp_path, filename):
     raw_file.write_bytes((DATA_DIR / filename).read_bytes())
     archive = _Archive(tmp_path)
     TabularGuessParser().parse(str(raw_file), archive)
-    review_file = tmp_path / 'generated_reviews' / f'{Path(filename).stem}_review.archive.yaml'
+    review_file = tmp_path / 'review_edit' / f'{Path(filename).stem}_review.archive.yaml'
     assert review_file.exists()
     review = yaml.safe_load(review_file.read_text())
     entry = TabularGuess.m_from_dict(review['data'])

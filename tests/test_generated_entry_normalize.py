@@ -81,13 +81,13 @@ def test_correct_order_with_name_set_normalizes_cleanly():
 
 def test_build_entry_dict_sets_a_nonempty_name():
     entry = build_entry_dict(
-        schema_file='generated_schemas/zellstoff_daten_schema.archive.yaml',
-        entry_file='generated_entries/zellstoff_daten_entry.archive.yaml',
+        schema_file='auto_generated/generated_schema/zellstoff_daten_schema.archive.yaml',
+        entry_file='dataset/zellstoff_daten_entry.archive.yaml',
         section_name='ZellstoffDaten',
         data_file='zellstoff_daten.xlsx',
     )
 
-    assert entry['data']['name'] == 'Zellstoff Daten'
+    assert entry['data']['name'] == 'Zellstoff Daten — Dataset'
 
 
 def _import_class(dotted_path: str):
@@ -130,7 +130,7 @@ def test_real_generated_schema_base_sections_normalize_without_recursion(tmp_pat
 
     archive = _Archive(tmp_path)
     TabularGuessParser().parse(str(raw_file), archive)
-    review = yaml.safe_load((tmp_path / 'generated_reviews' / 'sample_review.archive.yaml').read_text())
+    review = yaml.safe_load((tmp_path / 'review_edit' / 'sample_review.archive.yaml').read_text())
     entry = TabularGuess.m_from_dict(review['data'])
     entry.confirm_schema = True
 

@@ -1,0 +1,76 @@
+data:
+  m_def: nomad_auto_upload_tables.schema_packages.tabular_guess.TabularGuess
+  data_file: /home/sonika/nomad-work/nomad_auto_upload_tables/tests/data/sample.xlsx
+  sheet_name: Measurements
+  n_rows: 3
+  ai_assisted: false
+  generated_section_name: Sample
+  generated_schema_file: auto_generated/generated_schema/sample_schema.archive.yaml
+  generated_entry_file: dataset/sample_entry.archive.yaml
+  mapping_mode: column
+  enable_xy_scatter: true
+  enable_xy_line: false
+  enable_area: false
+  enable_bar: false
+  enable_histogram: false
+  enable_box: false
+  enable_violin: false
+  enable_heatmap: false
+  enable_scatter_3d: false
+  enable_colored_scatter: false
+  plot_label: Pressure
+  plot_columns: temperature, pressure
+  enable_results_material: false
+  material_formula: ''
+  material_name: ''
+  structural_type: ''
+  dimensionality: ''
+  enable_results_method: false
+  method_name: ''
+  workflow_name: ''
+  columns:
+  - header: Sample ID
+    guessed_name: sample_id
+    guessed_type: string
+    guessed_unit: ''
+    category: sample_id
+    confidence: 0.8
+    n_rows: 3
+    n_missing: 0
+    sample_values: S001, S002, S003
+  - header: Temperature (K)
+    guessed_name: temperature
+    guessed_type: float
+    guessed_unit: K
+    category: temperature
+    confidence: 0.8
+    n_rows: 3
+    n_missing: 0
+    sample_values: 300.5, 310.2, 295.0
+  - header: Pressure [Pa]
+    guessed_name: pressure
+    guessed_type: integer
+    guessed_unit: Pa
+    category: pressure
+    confidence: 0.8
+    n_rows: 3
+    n_missing: 0
+    sample_values: 101325, 101300, 101400
+  - header: Synthesis Date
+    guessed_name: synthesis_date
+    guessed_type: datetime
+    guessed_unit: ''
+    category: time
+    confidence: 0.8
+    n_rows: 3
+    n_missing: 0
+    sample_values: 2026-01-05, 2026-01-06, 2026-01-07
+  - header: Notes
+    guessed_name: notes
+    guessed_type: string
+    guessed_unit: ''
+    category: other
+    confidence: 0.2
+    n_rows: 2
+    n_missing: 1
+    sample_values: first batch, re-run

@@ -31,6 +31,53 @@ from nomad_auto_upload_tables.guessing import (
 )
 
 
+# Pre-rename folder names, kept here so reprocessing an upload originally
+# produced before the folder rename removes its leftover files instead of
+# leaving duplicate entries behind in the old layout.
+_LEGACY_FOLDER_MAP = {
+    'auto_generated/generated_schema': 'generated_schemas',
+    'generated_dataset': 'generated_entries',
+    'auto_generated/row_entries': 'generated_row_entries',
+    'review_edit': 'generated_reviews',
+    'auto_generated/visualization_data': 'generated_table_values',
+}
+
+# Folder names from earlier versions that don't fit the one-to-one map above
+# (e.g. an intermediate name from a previous rename). Cleaned up alongside
+# the map values on reprocess.
+_EXTRA_LEGACY_FOLDERS = ('dataset',)
+
+def _legacy_path_for(new_path: str) -> 'str | None':
+    """Translate a new-layout write path back to its pre-rename path.
+
+    Returns None if the path is not under any renamed folder.
+    """
+    for new_prefix, old_prefix in _LEGACY_FOLDER_MAP.items():
+        if new_path.startswith(new_prefix + '/'):
+            return old_prefix + new_path[len(new_prefix):]
+    return None
+
+
+def cleanup_all_legacy_folders(context, logger=None) -> None:
+    """Delete the pre-rename folders from the upload, if present."""
+    upload_files = getattr(context, 'upload_files', None)
+    if upload_files is None or not hasattr(upload_files, 'delete_rawfiles'):
+        return
+    if not hasattr(context, 'raw_path_exists'):
+        return
+    for legacy_folder in (*_LEGACY_FOLDER_MAP.values(), *_EXTRA_LEGACY_FOLDERS):
+        if context.raw_path_exists(legacy_folder):
+            try:
+                upload_files.delete_rawfiles(legacy_folder)
+                if logger:
+                    logger.info('Removed pre-rename folder', path=legacy_folder)
+            except Exception as exc:
+                if logger:
+                    logger.warning(
+                        'Could not remove pre-rename folder',
+                        path=legacy_folder,
+                        exc=str(exc),
+                    )
 
 def build_initial_guess(
     path: str,
@@ -178,6 +225,27 @@ def _write_generated_files(context, files, *, force: bool, logger=None) -> list[
         if not path or not content:
             continue
         exists = hasattr(context, 'raw_path_exists') and context.raw_path_exists(path)
+        # Clean up any pre-rename copy of this file so reprocessing
+        # doesn't leave duplicate entries behind in the old layout.
+        legacy = _legacy_path_for(path)
+        if (
+            legacy
+            and hasattr(context, 'raw_path_exists')
+            and context.raw_path_exists(legacy)
+        ):
+            upload_files = getattr(context, 'upload_files', None)
+            if upload_files is not None and hasattr(upload_files, 'delete_rawfiles'):
+                try:
+                    upload_files.delete_rawfiles(legacy)
+                    if logger:
+                        logger.info('Removed pre-rename file', path=legacy)
+                except Exception as exc:
+                    if logger:
+                        logger.warning(
+                            'Could not remove pre-rename file',
+                            path=legacy,
+                            exc=str(exc),
+                        )
         if exists and not force:
             if logger:
                 logger.info('Generated file already exists; not overwriting', path=path)
@@ -192,7 +260,7 @@ def _write_generated_files(context, files, *, force: bool, logger=None) -> list[
 
 
 def _row_entry_files(entry, df: pd.DataFrame, artifacts, schema_ref: str) -> tuple[tuple[str, str], ...]:
-    from nomad_auto_upload_tables.schema_generation import ROW_ENTRY_DIR, _base_name, _dump_yaml, _label_quantity, _quantity_name
+    from nomad_auto_upload_tables.schema_generation import ROW_ENTRY_DIR, _base_name, _dump_yaml, _label_quantity, _quantity_name, _title_from_identifier
 
     base = _base_name(entry.data_file or 'table')
     columns = [column for column in entry.columns if getattr(column, 'include', True) is not False]
@@ -216,7 +284,7 @@ def _row_entry_files(entry, df: pd.DataFrame, artifacts, schema_ref: str) -> tup
             if value is None:
                 continue
             data[_quantity_name(column)] = value
-        payload = {'metadata': {'entry_name': row_id}, 'data': data}
+        payload = {'metadata': {'entry_name': f'{_title_from_identifier(artifacts.section_name)} — Row {source_row}'}, 'data': data}
         path = f'{ROW_ENTRY_DIR}/{base}/{row_id}.archive.yaml'
         row_files.append((path, _dump_yaml(payload)))
     return tuple(row_files)
@@ -494,7 +562,7 @@ def _table_values_file(entry, df: pd.DataFrame, columns) -> tuple[str, str] | No
     payload = {
         'data': {
             'm_def': 'nomad_auto_upload_tables.schema_packages.table_values.TableValues',
-            'name': f'{_title_from_identifier(section_name)} values',
+            'name': f'{_title_from_identifier(section_name)} — Visualization Data',
             'source_file': str(entry.data_file or '').strip().lstrip('/'),
             'values': values,
         }

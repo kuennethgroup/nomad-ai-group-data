@@ -9,11 +9,12 @@ import yaml
 
 from nomad_auto_upload_tables.guessing import safe_quantity_name, safe_unit
 
-SCHEMA_DIR = 'generated_schemas'
-ENTRY_DIR = 'generated_entries'
-ROW_ENTRY_DIR = 'generated_row_entries'
-REVIEW_DIR = 'generated_reviews'
-TABLE_VALUES_DIR = 'generated_table_values'
+SCHEMA_DIR = 'auto_generated/generated_schema'
+#ENTRY_DIR = 'dataset'
+ENTRY_DIR = 'generated_dataset'
+ROW_ENTRY_DIR = 'auto_generated/row_entries'
+REVIEW_DIR = 'review_edit'
+TABLE_VALUES_DIR = 'auto_generated/visualization_data'
 
 # Every generated entry (column mode and row mode) inherits ElnBaseSection and
 # carries this fixed tag, which ElnBaseSection.normalize() copies into
@@ -131,7 +132,7 @@ def build_generated_artifacts(entry) -> GeneratedArtifacts:
         schema_file = _row_schema_path(getattr(entry, 'generated_schema_file', None), base)
         schema_dict = build_row_schema_dict(
             section_name=section_name,
-            schema_name=f'{_title_from_identifier(section_name)} row schema',
+            schema_name=f'{_title_from_identifier(section_name)} — Generated Row Schema',
             columns=columns,
         )
         return GeneratedArtifacts(
@@ -149,7 +150,7 @@ def build_generated_artifacts(entry) -> GeneratedArtifacts:
 
     schema_dict = build_schema_dict(
         section_name=section_name,
-        schema_name=f'{_title_from_identifier(section_name)} schema',
+        schema_name=f'{_title_from_identifier(section_name)} — Generated Schema',
         columns=columns,
         sheet_name=_excel_sheet_name(getattr(entry, 'data_file', None), getattr(entry, 'sheet_name', None)),
         enabled_plots=enabled_plots,
@@ -349,7 +350,7 @@ def build_entry_dict(
             # generated entries - it crashes with AttributeError on None. Setting
             # name here avoids that path entirely, and doubles as a readable
             # entry_name (ElnBaseSection copies it there when both are set).
-            'name': _title_from_identifier(section_name),
+            'name': f'{_title_from_identifier(section_name)} — Dataset',
         }
     }
     results = build_results_dict(results_config or {})
@@ -980,10 +981,30 @@ def _row_schema_path(value: str | None, base: str) -> str:
     return clean
 
 
+# def _defaulted_path(value: str | None, directory: str, default_name: str) -> str:
+#     if value:
+#         return str(value).strip().lstrip('/')
+#     return f'{directory}/{default_name}'
+
+
 def _defaulted_path(value: str | None, directory: str, default_name: str) -> str:
-    if value:
-        return str(value).strip().lstrip('/')
-    return f'{directory}/{default_name}'
+    if not value:
+        return f'{directory}/{default_name}'
+    value = str(value).strip().lstrip('/')
+    # Migrate pre-rename folder prefixes to the current layout, so stale
+    # paths stored in older review archives don't resurrect the old folders.
+    legacy_prefixes = {
+        'generated_schemas/': 'auto_generated/generated_schema/',
+        'generated_entries/': 'generated_dataset/',
+        'dataset/': 'generated_dataset/',
+        'generated_row_entries/': 'auto_generated/row_entries/',
+        'generated_reviews/': 'review_edit/',
+        'generated_table_values/': 'auto_generated/visualization_data/',
+    }
+    for old_prefix, new_prefix in legacy_prefixes.items():
+        if value.startswith(old_prefix):
+            return new_prefix + value[len(old_prefix):]
+    return value
 
 
 def _relative_ref(from_file: str, target_path: str) -> str:

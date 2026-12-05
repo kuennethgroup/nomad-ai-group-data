@@ -6,6 +6,13 @@ file, and lets the user review and correct that guess directly in NOMAD's
 normal entry editor before the data is turned into structured, queryable
 data.
 
+## Getting started
+
+New to the plugin? Walk through your first upload step by step:
+**[docs/getting-started.md](docs/getting-started.md)** — screenshots and
+instructions for uploading a CSV, correcting the plugin's guesses, and
+getting a structured dataset in NOMAD.
+
 ## How it works
 
 1. Drop any `.xlsx`/`.xls`/`.csv`/`.tsv` file into a NOMAD upload. A

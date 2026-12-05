@@ -36,12 +36,16 @@ from nomad_auto_upload_tables.guessing import (
 # leaving duplicate entries behind in the old layout.
 _LEGACY_FOLDER_MAP = {
     'auto_generated/generated_schema': 'generated_schemas',
-    'dataset': 'generated_entries',
+    'generated_dataset': 'generated_entries',
     'auto_generated/row_entries': 'generated_row_entries',
     'review_edit': 'generated_reviews',
     'auto_generated/visualization_data': 'generated_table_values',
 }
 
+# Folder names from earlier versions that don't fit the one-to-one map above
+# (e.g. an intermediate name from a previous rename). Cleaned up alongside
+# the map values on reprocess.
+_EXTRA_LEGACY_FOLDERS = ('dataset',)
 
 def _legacy_path_for(new_path: str) -> 'str | None':
     """Translate a new-layout write path back to its pre-rename path.
@@ -61,7 +65,7 @@ def cleanup_all_legacy_folders(context, logger=None) -> None:
         return
     if not hasattr(context, 'raw_path_exists'):
         return
-    for legacy_folder in _LEGACY_FOLDER_MAP.values():
+    for legacy_folder in (*_LEGACY_FOLDER_MAP.values(), *_EXTRA_LEGACY_FOLDERS):
         if context.raw_path_exists(legacy_folder):
             try:
                 upload_files.delete_rawfiles(legacy_folder)

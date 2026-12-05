@@ -62,7 +62,7 @@ def test_parser_creates_review_archive_and_keeps_source_csv_unchanged(tmp_path):
     assert review['data']['m_def'] == 'nomad_auto_upload_tables.schema_packages.tabular_guess.TabularGuess'
     assert review['data']['data_file'] == 'sample.csv'
     assert review['data']['generated_schema_file'] == 'auto_generated/generated_schema/sample_schema.archive.yaml'
-    assert review['data']['generated_entry_file'] == 'dataset/sample_entry.archive.yaml'
+    assert review['data']['generated_entry_file'] == 'generated_dataset/sample_entry.archive.yaml'
     assert review['data']['enable_xy_scatter'] is True
     assert review['data']['enable_xy_line'] is False
     assert review['data']['enable_area'] is False
@@ -88,12 +88,12 @@ def test_confirmed_review_generates_schema_and_entry_files(tmp_path):
     parser.after_normalization(archive)
 
     schema_file = tmp_path / 'auto_generated/generated_schema' / 'sample_schema.archive.yaml'
-    entry_file = tmp_path / 'dataset' / 'sample_entry.archive.yaml'
+    entry_file = tmp_path / 'generated_dataset' / 'sample_entry.archive.yaml'
     assert schema_file.exists()
     assert entry_file.exists()
     processed_paths = [path for path, allow_modify in archive.m_context.processed]
     assert 'auto_generated/generated_schema/sample_schema.archive.yaml' in processed_paths
-    assert 'dataset/sample_entry.archive.yaml' in processed_paths
+    assert 'generated_dataset/sample_entry.archive.yaml' in processed_paths
 
     generated_schema = yaml.safe_load(schema_file.read_text())
     generated_entry = yaml.safe_load(entry_file.read_text())

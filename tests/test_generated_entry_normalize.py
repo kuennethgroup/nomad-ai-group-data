@@ -82,7 +82,7 @@ def test_correct_order_with_name_set_normalizes_cleanly():
 def test_build_entry_dict_sets_a_nonempty_name():
     entry = build_entry_dict(
         schema_file='auto_generated/generated_schema/zellstoff_daten_schema.archive.yaml',
-        entry_file='dataset/zellstoff_daten_entry.archive.yaml',
+        entry_file='generated_dataset/zellstoff_daten_entry.archive.yaml',
         section_name='ZellstoffDaten',
         data_file='zellstoff_daten.xlsx',
     )

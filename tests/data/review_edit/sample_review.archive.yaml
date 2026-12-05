@@ -6,7 +6,7 @@ data:
   ai_assisted: false
   generated_section_name: Sample
   generated_schema_file: auto_generated/generated_schema/sample_schema.archive.yaml
-  generated_entry_file: dataset/sample_entry.archive.yaml
+  generated_entry_file: generated_dataset/sample_entry.archive.yaml
   mapping_mode: column
   enable_xy_scatter: true
   enable_xy_line: false

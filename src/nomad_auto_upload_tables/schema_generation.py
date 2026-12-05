@@ -10,7 +10,8 @@ import yaml
 from nomad_auto_upload_tables.guessing import safe_quantity_name, safe_unit
 
 SCHEMA_DIR = 'auto_generated/generated_schema'
-ENTRY_DIR = 'dataset'
+#ENTRY_DIR = 'dataset'
+ENTRY_DIR = 'generated_dataset'
 ROW_ENTRY_DIR = 'auto_generated/row_entries'
 REVIEW_DIR = 'review_edit'
 TABLE_VALUES_DIR = 'auto_generated/visualization_data'
@@ -980,10 +981,30 @@ def _row_schema_path(value: str | None, base: str) -> str:
     return clean
 
 
+# def _defaulted_path(value: str | None, directory: str, default_name: str) -> str:
+#     if value:
+#         return str(value).strip().lstrip('/')
+#     return f'{directory}/{default_name}'
+
+
 def _defaulted_path(value: str | None, directory: str, default_name: str) -> str:
-    if value:
-        return str(value).strip().lstrip('/')
-    return f'{directory}/{default_name}'
+    if not value:
+        return f'{directory}/{default_name}'
+    value = str(value).strip().lstrip('/')
+    # Migrate pre-rename folder prefixes to the current layout, so stale
+    # paths stored in older review archives don't resurrect the old folders.
+    legacy_prefixes = {
+        'generated_schemas/': 'auto_generated/generated_schema/',
+        'generated_entries/': 'generated_dataset/',
+        'dataset/': 'generated_dataset/',
+        'generated_row_entries/': 'auto_generated/row_entries/',
+        'generated_reviews/': 'review_edit/',
+        'generated_table_values/': 'auto_generated/visualization_data/',
+    }
+    for old_prefix, new_prefix in legacy_prefixes.items():
+        if value.startswith(old_prefix):
+            return new_prefix + value[len(old_prefix):]
+    return value
 
 
 def _relative_ref(from_file: str, target_path: str) -> str:
